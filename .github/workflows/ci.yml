@@ -24,7 +24,8 @@ jobs:
         run: npm test
 
   e2e:
-    runs-on: ubuntu-latest
+    # Playwright 1.56.1 cannot install Chromium on the Ubuntu 26.04 runner.
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
