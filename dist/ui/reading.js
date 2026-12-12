@@ -51,6 +51,7 @@ function dreamsRead() {
 }
 
 async function paintRoom() {
+  if (!onFocus() || document.hidden) return;
   const w = room.clientWidth,
     h = room.clientHeight;
   if (!w || !h) return;
@@ -70,9 +71,13 @@ async function paintRoom() {
   if (key === lastKey) return;
   lastKey = key;
   try {
-    mod ??= await import('../reading-room.js?v=6');
-    sculptReady ??= mod.loadCompanion();
+    mod ??= await import('../reading-room.js?v=8');
+    if (!onFocus() || document.hidden) {
+      lastKey = '';
+      return;
+    }
     const r = mod.renderRoom(opts);
+    sculptReady ??= mod.loadCompanion(); // don't download a model when WebGL creation already failed
     if (key !== lastKey) return; // a newer size arrived meanwhile
     const [sx, sy] = r.points.shell,
       [cx, cy] = r.points.clock,
@@ -100,9 +105,16 @@ async function paintRoom() {
     showPose();
     warmPoses();
   } catch {
-    // no WebGL right now (blocked, lost or out of memory): the timer works on a plain panel, and the
-    // room is tried again a few times with growing pauses, and on any later resize or visit
-    room.classList.add('no-room');
+    // Keep the same four poses on devices without WebGL, without fetching any mesh data.
+    if (key !== lastKey) return;
+    if (!room.classList.contains('no-room')) {
+      room.classList.remove('ready');
+      room.classList.add('no-room');
+      lastOpts = null;
+      pose = '';
+      poseFailedAt = 0;
+      showPose();
+    }
     lastKey = '';
     if (!retryTimer && fails < 4)
       retryTimer = setTimeout(() => {
@@ -122,12 +134,21 @@ function poseNow(now = Date.now()) {
   return 'read';
 }
 function showPose() {
-  if (!mod || !lastOpts) return;
+  if (!onFocus() || document.hidden) return;
+  const still = room.classList.contains('no-room');
+  if (!still && (!mod || !lastOpts)) return;
   const want = poseNow();
   if (want === pose || Date.now() - poseFailedAt < 15000) return;
-  let layer;
+  let url, model;
   try {
-    layer = mod.renderCompanion(lastOpts, want);
+    if (still) {
+      url = `./assets/companion-v11-${want}.webp`;
+      model = 'v11-still';
+    } else {
+      const layer = mod.renderCompanion(lastOpts, want);
+      url = layer.url;
+      model = layer.model;
+    }
   } catch {
     poseFailedAt = Date.now(); // try again later instead of every tick
     return;
@@ -135,18 +156,27 @@ function showPose() {
   pose = want;
   const [on, off] = faces[0].classList.contains('on') ? faces : [faces[1], faces[0]];
   off.onload = () => {
+    if (want !== pose || still !== room.classList.contains('no-room')) return;
+    off.dataset.pose = want; // diagnostic: the image that actually finished loading
+    off.dataset.model = model;
     off.classList.add('on');
     on.classList.remove('on');
   };
-  off.src = layer.url;
+  off.onerror = () => {
+    pose = '';
+    poseFailedAt = Date.now();
+  };
+  off.src = url;
 }
 // render the other poses while the page is idle, so switching later is instant
 function warmPoses() {
+  // Touch devices and data-saving connections decode/render poses only when displayed.
+  if (matchMedia('(pointer: coarse)').matches || navigator.connection?.saveData) return;
   const opts = lastOpts,
     queue = ['look', 'turn', 'tea'],
     idle = window.requestIdleCallback || (f => setTimeout(f, 400));
   const next = () => {
-    if (opts !== lastOpts || !queue.length) return;
+    if (opts !== lastOpts || !queue.length || !onFocus() || document.hidden) return;
     try {
       mod.renderCompanion(opts, queue.shift());
     } catch {}
@@ -239,6 +269,7 @@ function sync() {
   $('#wake-toggle').hidden = !('wakeLock' in navigator);
   tick();
   syncWake();
+  if (onFocus()) paintRoom();
 }
 
 function reveal() {
@@ -270,7 +301,7 @@ $('#wake-toggle').onclick = () => {
 };
 new MutationObserver(sync).observe(pager, {attributes: true, attributeFilter: ['data-screen']});
 new ResizeObserver(() => requestAnimationFrame(paintRoom)).observe(room);
-document.addEventListener('visibilitychange', syncWake);
+document.addEventListener('visibilitychange', sync);
 motion.addEventListener?.('change', tick);
 setInterval(tick, 1000);
 setInterval(paintRoom, 10 * 60 * 1000); // time of day and weather move on

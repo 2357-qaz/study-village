@@ -6704,6 +6704,10 @@ button:not(:disabled):active {
 body.reading-mode {
   overflow: hidden;
 }
+/* The timer has its own top controls while reading. Keep the site header out of their way. */
+body.reading-mode .topbar {
+  visibility: hidden;
+}
 body.reading-mode .reading-room {
   position: fixed;
   inset: 0;
@@ -6895,8 +6899,41 @@ body.reading-mode #toast {
   transition: opacity 0.7s ease;
   pointer-events: none;
 }
-.reading-room.ready .companion-img.on {
+.reading-room.ready .companion-img.on,
+.reading-room.no-room .companion-img.on {
   opacity: 1;
+}
+/* The pre-rendered room has the same staging as the timer, with the chair on the right. */
+.reading-room.no-room .companion-img {
+  object-fit: cover;
+  object-position: 70% 5%;
+}
+.reading-room.no-room .room-light,
+.reading-room.no-room .room-shell,
+body:not(.reading-mode) .reading-room.no-room #timer-ring {
+  display: none;
+}
+body.reading-mode .reading-room.no-room #timer-ring.timer-ring {
+  left: 16%;
+  top: 32%;
+  width: min(17cqw, 19cqh);
+  height: min(17cqw, 19cqh);
+}
+@container (aspect-ratio < 1/1) {
+  .reading-room.no-room .companion-img {
+    /* Centre the chair at 70% of the 1.8:1 image, above the timer. */
+    --art-h: max(70cqh, 95cqw);
+    height: var(--art-h);
+    object-position: calc(50% - var(--art-h) * 0.36) top;
+    mask-image: linear-gradient(black 50%, transparent 100%);
+  }
+  body.reading-mode .reading-room.no-room .companion-img {
+    --art-h: 100cqh;
+    mask-image: none;
+  }
+  body.reading-mode .reading-room.no-room #timer-ring.timer-ring {
+    top: 16%;
+  }
 }
 .room-say {
   position: absolute;

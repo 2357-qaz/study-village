@@ -26,6 +26,9 @@ test('reading view follows the timer', async ({page}) => {
   await openWithSave(page);
   await dock(page, 'focus');
   await expect(page.locator('#reading-room')).toHaveClass(/ready/);
+  const reader = page.locator('.companion-img.on');
+  await expect(reader).toHaveAttribute('data-model', 'blender-v11-lamplight', {timeout: 30000});
+  await expect(reader).toHaveAttribute('data-pose', 'read');
   expect(await bodyHas(page, 'reading-mode')).toBe(false);
 
   await page.locator('#wake-toggle').click();
@@ -83,4 +86,25 @@ test('the companion greets a reader back after a long absence', async ({page}) =
   await expect(page.locator('#room-say')).toHaveClass(/on/);
   await expect(page.locator('#room-say')).toContainText('你回来啦');
   await expect(page.locator('.companion-img.on')).toHaveCount(1);
+});
+
+test('without WebGL the timer can still show the reader without downloading a mesh', async ({page}) => {
+  await prefs(page);
+  const meshes = [];
+  page.on('request', request => {
+    if (/\/assets\/companion[^/]*\.bin/.test(request.url())) meshes.push(request.url());
+  });
+  await page.addInitScript(() => {
+    const context = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+      return type.includes('webgl') ? null : context.call(this, type, ...args);
+    };
+  });
+  await page.goto('/#focus');
+  const reader = page.locator('.companion-img.on');
+  await expect(reader).toHaveAttribute('data-model', 'v11-still');
+  await expect(reader).toHaveAttribute('data-pose', 'read');
+  await page.locator('#start-button').click();
+  await expect(reader).toHaveAttribute('data-pose', 'look');
+  expect(meshes).toEqual([]);
 });
