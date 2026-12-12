@@ -17,7 +17,7 @@ import {
 } from './ui/store.js?v=13';
 import {setPage} from './ui/nav.js?v=15';
 import {renderStats, updateLast, renderProduction} from './ui/home.js?v=13';
-import {updateTimer} from './ui/timer.js?v=14';
+import {updateTimer} from './ui/timer.js?v=15';
 import {renderBuildings} from './ui/buildings.js?v=14';
 import './ui/journal.js?v=14';
 import {renderCollections} from './ui/collection.js?v=13';
@@ -99,8 +99,10 @@ import('./scene.js?v=11')
   .catch(sceneError);
 function sceneError() {
   setVillage(null);
-  $('#scene-loading').hidden = false;
-  $('#scene-loading').textContent = '当前设备无法显示 3D 场景，学习与村庄管理仍然可用。';
+  $('#scene').classList.add('still-village');
+  $('#scene').setAttribute('aria-label', '村庄静态示意图');
+  $('#scene-loading').hidden = true;
+  $('.scene-hint').textContent = '静态预览 · 3D 未启用，学习和村庄管理仍可使用';
   $('#reset-camera').disabled = true;
   buildEntryState();
   renderBuildings();

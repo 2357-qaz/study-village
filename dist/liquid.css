@@ -1,0 +1,614 @@
+/* Timegrove • GlassLens UI. Native glass remains visible until the GPU has painted. */
+:root {
+  --dew: inset 0 1px 1px #ffffff9c, inset 0 -1px 1px #223a2a12, inset 1px 0 1px #ffffff3d,
+    0 2px 5px #13382e0a, 0 10px 32px -10px #19433338;
+  --glaze: linear-gradient(160deg, #ffffff4a, #ffffff08 48%, #ffffff00 74%, #ffffff21);
+  --frost: blur(22px) saturate(155%);
+  --leaf: #d9edaa;
+  --pine: #203f31;
+  --honey: #f6e2b6;
+}
+body[data-sky='night'] {
+  --dew: inset 0 1px 1px #ffffff36, inset 0 -1px 1px #0010182b, 0 10px 30px -8px #06152152;
+  --glaze: linear-gradient(155deg, #ffffff1c, transparent 68%, #ffffff0a);
+}
+[data-glass-canvas] {
+  position: absolute;
+  pointer-events: none;
+  max-width: none;
+  width: 0;
+  height: 0;
+  z-index: 30;
+}
+[data-glass-host] {
+  position: relative;
+  isolation: isolate;
+  -webkit-tap-highlight-color: transparent;
+  overflow: visible;
+}
+[data-glass-host] > [data-glass-canvas] { z-index: -1; }
+[data-glass-host][data-glass-ready] {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+[data-liquid-rail] {
+  --drop: var(--leaf);
+  --picked: var(--pine);
+  --idle: var(--hud-ink);
+  isolation: isolate;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+[data-liquid-rail] [data-liquid-choice] {
+  isolation: auto;
+  z-index: auto;
+  position: relative;
+  border-radius: 999px !important;
+  border: 0 !important;
+  color: var(--idle) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  transform: none !important;
+  transition: color .18s ease;
+}
+[data-liquid-rail]:not([data-glass-traveling]) [data-liquid-choice]:has([data-glass-highlight]) {
+  color: var(--picked) !important;
+}
+[data-glass-highlight] {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 999px;
+  background: linear-gradient(174deg, #ffffff55, transparent 55%, #fff1), var(--drop);
+  box-shadow: inset 0 1px 1px #ffffffda, inset 0 -1px 2px #3c532926, 0 2px 9px #0f1e1424;
+  pointer-events: none;
+}
+[data-glass-moving] [data-glass-highlight] { opacity: 0; }
+[data-dragging] [data-glass-highlight] { scale: 1.08 1.04; }
+[data-liquid-choice]:focus-visible, [data-glass-host]:focus-visible {
+  outline: 3px solid #609db6;
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  [data-liquid-rail] [data-liquid-choice]:not(:has([data-glass-highlight])):enabled:hover {
+    background: #ffffff20 !important;
+  }
+}
+
+/* A single dock across the whole app, reflecting the light in the current scene. */
+body .screen-dock {
+  --shell: #f3fbf0aa;
+  --edge: #ffffffa6;
+  --idle: #365046;
+  --sheen: #fff9;
+  gap: 2px;
+  padding: 5px;
+  border-radius: 99px;
+  border: 1px solid var(--edge) !important;
+  background: radial-gradient(ellipse 110px 50px at var(--glint, 14%) -10%, var(--sheen), transparent),
+    linear-gradient(163deg, #ffffff20, transparent 58%, #ffffff0d), var(--shell) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(175%);
+  backdrop-filter: blur(26px) saturate(175%);
+  box-shadow: inset 0 1px 1px var(--sheen), inset 0 -1px 2px #fff2,
+    0 1px 4px #06272b12, 0 12px 36px -6px #0927293d !important;
+}
+body[data-sky='night'] .screen-dock,
+body:has(#home-pages[data-screen='focus']) .screen-dock,
+body:has(#secondary-dialog[open] :is(#page-wish, #page-collection).active) .screen-dock {
+  --shell: #102d29ab;
+  --edge: #ffffff3b;
+  --idle: #f4f8eeee;
+  --sheen: #fff4;
+}
+body:has(#home-pages[data-screen='focus']) .screen-dock {
+  --drop: var(--honey);
+  --picked: #462d18;
+  --shell: #2d201bb3;
+  --idle: #fff6e7ea;
+}
+body:has(#secondary-dialog[open] :is(#page-wish, #page-collection).active) .screen-dock {
+  --shell: #102d29cd;
+  --drop: var(--leaf);
+  --picked: var(--pine);
+}
+.screen-dock .dock-divider { display: none; }
+body .screen-dock button[data-dock] {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 47px;
+  width: auto;
+  flex-direction: row;
+  padding: 0 18px;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+body .screen-dock button[data-dock] svg { width: 20px; height: 20px; color: inherit; }
+body .screen-dock button[data-dock] span {
+  display: inline;
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip: auto;
+  clip-path: none;
+  line-height: 1.2;
+}
+@media (min-width: 761px) {
+  body .screen-dock { width: 514px; bottom: 16px; }
+}
+@media (max-width: 760px) {
+  body .screen-dock button[data-dock] {
+    min-height: 51px;
+    flex-direction: column;
+    padding: 4px 0;
+    gap: 3px;
+    font-size: 11px;
+    letter-spacing: .03em;
+  }
+  body .screen-dock button[data-dock] svg { width: 21px; height: 21px; }
+}
+
+/* Keep the village itself touchable. Only the content of the HUD catches a tap. */
+#home-pages :is(.screen-heading .village-badge, .stats-grid, .resource-bar),
+#home-pages .village-hud :is(.scene-tag, #reset-camera, .harvest-strip),
+#home-pages .backup-nudge {
+  border: 1px solid var(--hud-glass-edge);
+  background: var(--glaze), color-mix(in srgb, var(--hud-glass) 78%, transparent);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+  box-shadow: var(--dew);
+}
+#home-pages .screen-heading .village-badge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 30px;
+  padding: 8px 16px 8px 12px;
+  text-align: left;
+}
+#home-pages .screen-heading .village-badge > svg {
+  display: block;
+  color: var(--pine);
+  background: var(--leaf);
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  padding: 7px;
+  box-shadow: inset 0 1px 1px #fffd, inset 0 -1px 2px #16370b29;
+}
+#home-pages .stats-grid {
+  width: fit-content;
+  max-width: 100%;
+  flex: none;
+  gap: 0;
+  padding: 13px 0;
+  border-radius: 24px;
+}
+#home-pages .stats-grid .stat {
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding: 0 18px;
+  gap: 10px;
+  border-radius: 0;
+}
+#home-pages .stat + .stat { border-left: 1px solid color-mix(in srgb, var(--hud-ink) 13%, transparent); }
+#home-pages .stat .stat-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  box-shadow: inset 0 1px 1px #ffffffb8, 0 1px 3px #263a2612;
+}
+#home-pages .stat .stat-icon.green { background: #d8edbe; color: #3d683d; }
+#home-pages .stat .stat-icon.gold { background: #f9e5b7; color: #935c27; }
+#home-pages .stat .stat-icon.lilac { background: #e2dff6; color: #5b5689; }
+#home-pages .stat .stat-icon svg { width: 18px; height: 18px; }
+#home-pages .resource-bar {
+  width: fit-content;
+  max-width: 100%;
+  flex: none;
+  border-radius: 24px;
+  padding: 4px 7px 4px 16px;
+  gap: 10px;
+}
+#home-pages .resource-bar #resources { gap: 4px 16px; }
+#home-pages .resource-bar #resources > .resource-item { min-width: 0; }
+#home-pages .resource-bar #rules-button {
+  width: 30px;
+  min-height: 30px;
+  height: 30px;
+  color: var(--hud-ink);
+  padding: 0;
+}
+#home-pages .village-hud #build-button,
+#home-pages .village-hud #harvest-button,
+#build-hud #bh-done,
+#confirm-dialog #confirm-yes,
+#manual-dialog #manual-form .primary-button {
+  position: relative;
+  border: 1px solid #ffffff6e;
+  border-radius: 999px;
+  color: var(--pine);
+  background: var(--leaf);
+  box-shadow: inset 0 1px 1px #fff9, inset 0 -1px 2px #63744929, 0 4px 12px #2240181a;
+}
+#home-pages .village-hud #build-button {
+  inset: auto;
+  padding: 0 16px;
+  gap: 7px;
+  white-space: nowrap;
+}
+#home-pages .village-hud #build-button::after { inset: -2px; }
+#home-pages .village-hud .panel-tools { flex-shrink: 0; align-items: center; }
+#home-pages .village-hud #build-button .build-entry-icon { color: inherit; background: none; }
+#home-pages .village-hud #build-button:disabled,
+#home-pages .village-hud #reset-camera:disabled { opacity: .6; }
+#home-pages .village-hud .harvest-strip { padding: 8px 8px 8px 18px; }
+#home-pages .harvest-strip .harvest-icon { display: grid; place-items: center; border-radius: 50%; }
+#home-pages .village-hud .scene-hint { display: flex; align-items: center; gap: 5px; text-align: center; }
+#home-pages .village-hud .scene-hint svg { width: 14px; height: 14px; }
+
+@media (max-width: 760px) {
+  #home-pages .screen-heading .village-badge { padding: 5px 12px 5px 6px; gap: 7px; }
+  #home-pages .screen-heading .village-badge > svg { width: 30px; height: 30px; padding: 6px; }
+  #home-pages .stats-grid {
+    width: 100%;
+    flex-wrap: nowrap;
+    justify-content: space-evenly;
+    border-radius: 21px;
+    padding: 10px 0;
+  }
+  #home-pages .stats-grid .stat {
+    justify-content: center;
+    padding: 0 6px;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  #home-pages .stats-grid .stat .stat-icon { display: none; }
+  #home-pages .stats-grid .stat p { font-size: clamp(10px, 2.95vw, 12px); }
+  #home-pages .stats-grid .stat strong { font-size: clamp(15px, 4.4vw, 19px); }
+  #home-pages .resource-bar { width: 100%; display: flex; padding: 3px 6px 3px 12px; gap: 3px; }
+  #home-pages .resource-bar #resources { flex: 1; justify-content: space-between; gap: 3px; }
+  #home-pages .resource-bar #resources > .resource-item { gap: 4px; }
+  #home-pages .village-hud .harvest-strip { padding: 6px 6px 6px 14px; }
+  #home-pages .harvest-strip .harvest-icon { display: none; }
+  #home-pages .village-hud .scene-hint { font-size: 11px; }
+  #home-pages .village-hud #build-button { padding: 0 13px 0 8px; gap: 4px; }
+  #home-pages .resource-bar #resources > .resource-item { font-size: 12px; }
+  #home-pages .village-hud #harvest-button { white-space: nowrap; flex: none; gap: 5px; padding: 0 13px; }
+  #secondary-dialog .section-heading .subtle { font-size: 11px; }
+}
+@media (max-width: 380px) {
+  #home-pages .village-hud .scene-tag { font-size: 12px; padding: 0 9px; gap: 4px; }
+  #home-pages .village-hud .harvest-strip { gap: 4px; padding-left: 10px; }
+  #home-pages .village-hud .harvest-strip strong { font-size: 13px; }
+  #home-pages .village-hud .harvest-strip p { font-size: 11px; }
+  #home-pages .village-hud #harvest-button { font-size: 13px; padding: 0 10px; }
+  #home-pages .village-hud #harvest-button svg { display:none; }
+  #home-pages .village-hud .panel-tools { gap: 5px; }
+  #home-pages .village-hud #build-button { font-size: 13px; padding: 0 10px 0 6px; gap: 2px; }
+  #home-pages .resource-bar #resources > .resource-item span { display: none; }
+  #home-pages .screen-heading .village-badge > svg { display: none; }
+  #home-pages .screen-heading .village-badge { padding: 6px 12px; }
+}
+
+/* Only when 3D initialization fails. The render depicts the starter village. */
+#home-pages #scene.still-village {
+  cursor: default;
+  background: radial-gradient(ellipse 62% 40% at 50% 55%, #e7f6dfba, transparent),
+    linear-gradient(170deg, var(--sky-top), #a9d3d9 39%, #d3e7da 78%, var(--sky-bottom));
+}
+#scene.still-village::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 51%;
+  width: min(99vw, 97dvh);
+  aspect-ratio: 17/12.5;
+  transform: translate(-50%, -50%);
+  background: url('./assets/village-preview.webp') center / contain no-repeat;
+  filter: drop-shadow(0 20px 24px #1f665c2e);
+}
+@media (max-width: 760px) {
+  #scene.still-village::before { width: min(102vw, 76dvh); top: 48%; }
+}
+
+/* The reading room takes its colour from the lamp. During a session the setup
+   completely leaves the scene and the original reveal controls keep working. */
+#reading-room {
+  --lamplight: linear-gradient(147deg, #ffefd52b, #ffefe507 42%, #ffedcb0f), #281c1aa1;
+  --lamp-edge: 1px solid #ffedcd4d;
+  --lamp-shine: inset 0 1px 1px #fff4df57, inset 0 -1px 1px #ffd29916, 0 12px 38px -10px #10090566;
+}
+#reading-room .room-top .room-tools,
+#reading-room .room-top .room-chip,
+#reading-room .room-top #room-exit,
+#reading-room .room-controls #pause-button {
+  border: var(--lamp-edge);
+  background: var(--lamplight);
+  border-radius: 99px;
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+  box-shadow: var(--lamp-shine);
+}
+#reading-room .room-top .room-tools { padding: 4px; gap: 5px; }
+#reading-room .room-top .room-chip { padding: 9px 16px; }
+#reading-room .room-top .room-tools .room-btn {
+  border: 0;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+#reading-room .room-top .room-tools .room-btn[aria-pressed=true] {
+  background: var(--honey);
+  color: #432a14;
+  box-shadow: inset 0 1px 1px #fffc, 0 2px 6px #180e092e;
+}
+body:not(.reading-mode) #reading-room .room-dock {
+  --lift: calc(var(--dock-h, 74px) + 14px);
+  left: 0;
+  right: 0;
+  bottom: var(--lift);
+  margin: 0 auto;
+  padding: 18px 18px 12px;
+  gap: 12px;
+  align-items: center;
+  width: min(424px, calc(100% - 28px));
+  max-height: calc(100dvh - var(--lift) - 80px - env(safe-area-inset-top));
+  border: var(--lamp-edge);
+  border-radius: 34px;
+  background: var(--lamplight);
+  -webkit-backdrop-filter: blur(25px) saturate(140%);
+  backdrop-filter: blur(25px) saturate(140%);
+  box-shadow: var(--lamp-shine);
+}
+body:not(.reading-mode) #reading-room .room-time {
+  gap: 3px;
+  align-items: center;
+  text-align: center;
+  text-shadow: 0 2px 12px #11090029;
+}
+body:not(.reading-mode) #reading-room .room-time #timer-display {
+  font-size: clamp(52px, 8.6dvh, 74px);
+  font-weight: 350;
+  line-height: 1;
+  letter-spacing: -.035em;
+}
+body:not(.reading-mode) #reading-room .room-time #timer-kicker {
+  font-size: 12px;
+  letter-spacing: .16em;
+  color: #ffeace;
+}
+body:not(.reading-mode) #reading-room .room-time #timer-note { display: none; }
+#reading-room .room-dock .room-setup {
+  width: 100%;
+  gap: 9px;
+  align-items: stretch;
+  min-height: 0;
+}
+#reading-room .room-setup .mode-tabs,
+#reading-room .room-setup .duration-rail {
+  --drop: var(--honey);
+  --picked: #432d17;
+  --idle: #fff3e4;
+  position: relative;
+  flex: none;
+  padding: 4px;
+  gap: 0;
+  width: 100%;
+  border: 1px solid #fff0dd30;
+  border-radius: 99px;
+  background: #1a110f52;
+  box-shadow: inset 0 2px 5px #180b0521, 0 1px 0 #fff1;
+}
+#reading-room .room-setup .duration-rail {
+  --drop: #f8ebd5;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+#reading-room .room-setup #durations { width: 100%; gap: 6px; }
+#reading-room .room-setup :is(.mode-tabs, #durations) button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0;
+  font-size: 14px;
+  border-radius: 99px;
+}
+#reading-room .room-setup #durations button {
+  min-height: 37px;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px #fff5e437 !important;
+  background: #ffefdd0c !important;
+}
+#reading-room .room-setup :is(.topic-field,.plan-add) {
+  flex: none;
+  height: 42px;
+  min-height: 0;
+  padding: 0 14px;
+  gap: 10px;
+  border: 1px solid #fff4e333;
+  border-radius: 17px;
+  background: #ffecd611;
+  color: #f2dcb8;
+  box-shadow: inset 0 1px 3px #160d0a14;
+  transition: background-color .2s, border-color .2s;
+}
+#reading-room .room-setup :is(.topic-field,.plan-add):focus-within {
+  background: #ffecd620;
+  border-color: #f7ddb7cc;
+}
+#reading-room .room-setup .topic-field svg { position: static; flex: none; }
+#reading-room .room-setup :is(.topic-field,.plan-add) input {
+  height: 100%;
+  min-height: 0;
+  font-size: 16px;
+  padding: 0;
+  caret-color: var(--honey);
+}
+#reading-room .room-setup :is(.topic-field,.plan-add) input::placeholder { color: #fff7e7b8; }
+#reading-room .room-setup .plan-edit { min-height: 0; gap: 6px; }
+#reading-room .room-setup .plan-draft:empty { display: none; }
+#reading-room .room-setup .plan-draft:not(:empty) { max-height: min(11dvh, 98px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #ffefd566 transparent; }
+#reading-room .room-setup #start-button,
+#reading-room .room-controls #finish-button {
+  flex: none;
+  border-radius: 99px;
+  border: 1px solid #fff6dfc9;
+  background: var(--honey);
+  color: #422b17;
+  box-shadow: inset 0 2px 2px #fff9, inset 0 -2px 3px #be944640, 0 6px 23px #ebae5e29;
+}
+#reading-room .room-setup #start-button { min-height: 48px; padding: 0 14px; }
+#reading-room .room-setup #start-button svg { color: inherit; }
+#reading-room .room-dock .room-setup #manual-button {
+  align-self: center;
+  min-height: 28px;
+  margin: -5px 0 0;
+  color: #fff1dace;
+}
+#reading-room .room-setup .focus-reward { color: #fff1dacc; margin: 0; }
+#reading-room .room-setup .focus-reward span { color: var(--honey); }
+#reading-room .room-controls :is(#pause-button, #finish-button) { border-radius: 99px; }
+@container (min-aspect-ratio: 1/1) {
+  body:not(.reading-mode) #reading-room .room-dock {
+    left: max(6%, (100vw - 1132px) / 2);
+    right: auto;
+    width: min(410px, 45cqw);
+    margin: 0;
+    padding: 22px 22px 14px;
+    --lift: max(13cqh, 95px);
+    max-height: calc(100dvh - var(--lift) - 128px);
+  }
+}
+@media (max-height: 780px), (max-width: 760px) {
+  body:not(.reading-mode) #reading-room .room-dock { padding: 14px 14px 9px; gap: 10px; border-radius: 30px; }
+  #reading-room .room-dock .room-setup { gap: 8px; }
+  body:not(.reading-mode) #reading-room .room-time #timer-display { font-size: clamp(42px, 7dvh, 58px); }
+  #reading-room .room-setup :is(.topic-field, .plan-add) { height: 40px; border-radius: 16px; }
+  #reading-room .room-setup #start-button { min-height: 46px; }
+}
+@media (max-height: 720px) {
+  body:not(.reading-mode) #reading-room .room-dock { --lift: calc(var(--dock-h, 74px) + 8px); }
+  body:not(.reading-mode) #reading-room #timer-kicker { display: none; }
+  #reading-room .room-dock .room-setup { gap: 7px; }
+  #reading-room .room-setup .plan-draft:not(:empty) { max-height: 56px; }
+}
+@media (max-width: 760px) {
+  #reading-room .room-setup .plan-draft:not(:empty) { max-height: 59px; }
+  #reading-room .room-dock:has(.plan-draft:not(:empty)) .focus-reward { display: none; }
+}
+@media (max-height: 650px) and (min-height: 521px) {
+  body:not(.reading-mode) #reading-room .room-dock { padding: 9px 12px 6px; gap: 6px; }
+  body:not(.reading-mode) #reading-room .room-time #timer-display { font-size: 39px; }
+  #reading-room .room-dock .room-setup { gap: 6px; }
+  #reading-room .room-setup .mode-tabs { padding: 3px; }
+  #reading-room .room-setup :is(.mode-tabs, #durations) button { min-height: 32px; }
+  #reading-room .room-setup :is(.topic-field, .plan-add) { height: 35px; }
+  #reading-room .room-setup #start-button { min-height: 41px; }
+  #reading-room .room-setup .plan-draft:not(:empty) { max-height: 32px; }
+  #reading-room .room-setup .plan-edit { gap: 3px; }
+  #home-pages .village-screen { gap: 6px; padding-top: 4px; }
+  #home-pages .screen-heading h1 { font-size: 25px; }
+  #home-pages .stats-grid { padding-block: 6px; }
+  #home-pages .village-hud { gap: 5px; padding-bottom: 0; }
+  #scene.still-village::before { top: 46%; width: min(93vw, 53dvh); }
+}
+/* Reserve room for the top controls and for editing with a short visual viewport. */
+@media (max-height: 630px) {
+  body:not(.reading-mode) #reading-room .room-dock { overflow-y: auto; scrollbar-width: none; }
+  body:not(.reading-mode) #reading-room .room-setup { flex: none; }
+}
+@media (max-height: 520px) {
+  body:not(.reading-mode) #reading-room .room-dock {
+    left: 16px;
+    right: 16px;
+    width: min(680px, calc(100% - 32px));
+    max-height: max(155px, calc(100dvh - var(--lift) - 64px));
+    margin: 0 auto;
+    padding: 10px 14px;
+    gap: 6px;
+  }
+  body:not(.reading-mode) #reading-room .room-dock .room-setup { display: grid; grid-template-columns: 1fr 1fr; align-items: center; }
+  #reading-room .room-dock .room-setup #durations { gap: 2px; }
+  #reading-room .room-dock .room-setup #durations button { font-size: 12px; }
+  #reading-room .room-dock .room-setup .plan-edit { grid-row: 3; grid-column: 1 / -1; }
+  #reading-room .room-setup #start-button { width: 100%; }
+}
+@media (max-height: 520px) and (max-width: 530px) {
+  body:not(.reading-mode) #reading-room .room-dock .room-setup { grid-template-columns: 1fr; }
+}
+
+/* Sheets borrow the tint of the page beneath them. The star cabinet keeps its own night sky. */
+body :is(#manual-dialog,#settings-dialog,#confirm-dialog,#story-dialog,#menu-dialog.ios-sheet,#item-dialog,#result-dialog),
+body #secondary-dialog.secondary-dialog:not(:has(#page-wish.active,#page-collection.active)),
+#build-hud :is(.bh-top,.bh-sheet,.bh-action) {
+  border: 1px solid var(--mist-tile-edge);
+  background: linear-gradient(150deg, #ffffff1f, transparent 42%, #ffffff0c), var(--mist-sheet);
+  -webkit-backdrop-filter: blur(32px) saturate(160%);
+  backdrop-filter: blur(32px) saturate(160%);
+  box-shadow: inset 0 1px 1px #ffffff52, inset 0 -1px 1px #ffffff1f, 0 16px 50px #11292029;
+}
+body dialog:modal:not(.wish-stage) { border-radius: 32px; }
+#secondary-dialog.secondary-dialog { scrollbar-width: thin; scrollbar-color: var(--mist-line) transparent; }
+body dialog:not(.wish-stage)::backdrop {
+  background: #0d221f38;
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+}
+#menu-dialog .menu-grid.ios-list,
+#secondary-dialog .building-card {
+  border-radius: 22px;
+  box-shadow: inset 0 1px 1px #ffffff30, 0 5px 17px -10px #1e3c2924;
+}
+#secondary-dialog .journal-summary {
+  padding: 18px;
+  border-radius: 24px;
+  border: 1px solid var(--mist-tile-edge);
+  background: var(--mist-tile);
+  box-shadow: inset 0 1px 1px #ffffff59, 0 6px 20px -12px #12291930;
+}
+body dialog .dialog-heading button.icon-button {
+  border: 1px solid var(--mist-tile-edge);
+  border-radius: 50%;
+  background: var(--mist-tile);
+}
+#secondary-dialog.secondary-dialog #wonder-switch {
+  --idle: #ebf8eb;
+  --drop: var(--leaf);
+  border-radius: 99px;
+  padding: 5px;
+  border: 1px solid #ffffff36;
+}
+#secondary-dialog #wonder-switch [data-page] { min-height: 42px; }
+#secondary-dialog #wonder-switch [aria-selected=true] small { color: #20452e; }
+#build-hud .bh-sheet { border-radius: 27px; }
+#build-hud .bh-tabs {
+  --idle: var(--mist-ink);
+  position: relative;
+  border-radius: 99px;
+  background: #7d978424;
+  padding: 4px;
+}
+#build-hud .bh-tabs button[data-tab] { border-radius: 99px; min-height: 36px; }
+#toast { border: 1px solid #fff4; border-radius: 99px; -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost); }
+@media (prefers-reduced-motion: reduce) {
+  [data-liquid-choice], [data-glass-highlight], .room-setup *, .screen-dock, .home-screen {
+    transition: none !important;
+    animation: none !important;
+  }
+}

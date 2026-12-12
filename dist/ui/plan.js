@@ -47,7 +47,7 @@ function renderPlan() {
       ? `一次最多 ${C.PLAN_MAX} 项`
       : draft.length
         ? '再添一项，回车添加'
-        : '这段时间要完成的事，回车添加';
+        : '写下计划，回车添加';
   $('#plan-run').hidden = !run.length;
   $('#plan-run').innerHTML = run
     .map(

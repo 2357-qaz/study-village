@@ -14,7 +14,7 @@ import {
   state,
   broken
 } from './store.js?v=13';
-import {planDraft, clearDraft, carryOver} from './plan.js?v=2';
+import {planDraft, clearDraft, carryOver} from './plan.js?v=3';
 let mode = 'study',
   minutes = 25,
   readyNotified = false;

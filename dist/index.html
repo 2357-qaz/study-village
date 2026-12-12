@@ -15,8 +15,10 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="stylesheet" href="./style.css?v=25" />
+    <link rel="stylesheet" href="./liquid.css?v=1" />
     <script src="./vendor/lucide-icons.js?v=8" defer></script>
-    <script type="module" src="./app.js?v=22"></script>
+    <script type="module" src="./app.js?v=23"></script>
+    <script type="module" src="./liquid.js?v=1"></script>
   </head>
   <body>
     <main>
@@ -159,7 +161,7 @@
                     <button id="study-tab" role="tab" aria-selected="true" data-mode="study" class="selected">专注学习</button
                     ><button id="rest-tab" role="tab" aria-selected="false" data-mode="rest">好好休息</button>
                   </div>
-                  <div class="duration-options" id="durations"></div>
+                  <div class="duration-rail"><div class="duration-options" id="durations"></div></div>
                   <label class="topic-field"
                     ><i data-lucide="pencil-line"></i
                     ><input id="topic" maxlength="80" placeholder="这次想学点什么？" aria-label="本次学习内容"
@@ -174,7 +176,7 @@
                         maxlength="60"
                         enterkeyhint="enter"
                         aria-label="添加一项计划"
-                        placeholder="这段时间要完成的事，回车添加"
+                        placeholder="写下计划，回车添加"
                     /></label>
                   </div>
                   <button id="start-button" class="primary-button"><i data-lucide="play"></i><span>开始专注</span></button>

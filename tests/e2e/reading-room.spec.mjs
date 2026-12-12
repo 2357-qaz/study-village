@@ -103,6 +103,10 @@ test('without WebGL the timer can still show the reader without downloading a me
   await page.goto('/#focus');
   const reader = page.locator('.companion-img.on');
   await expect(reader).toHaveAttribute('data-model', 'v11-still');
+  await expect(page.locator('#scene')).toHaveClass(/still-village/);
+  await expect(page.locator('.scene-hint')).toContainText('静态预览');
+  await expect(page.locator('html')).toHaveAttribute('data-glass', 'css');
+  await expect(page.locator('[data-glass-canvas]')).toHaveCount(0);
   await expect(reader).toHaveAttribute('data-pose', 'read');
   await page.locator('#start-button').click();
   await expect(reader).toHaveAttribute('data-pose', 'look');
